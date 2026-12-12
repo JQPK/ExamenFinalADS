@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Solicitudes de Soporte')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar(${paginaActiva})}"></aside>
+    <div th:replace="~{fragments/layout :: mobileMenu(${paginaActiva})}"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar(${tituloPagina})}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alertas}"></div>
+
+            <!-- Panel de filtros combinables -->
+            <div class="card card-modern mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-funnel me-2 text-primary"></i>Filtros Combinables</h6>
+                    <span class="small text-muted">Ordenadas por fecha descendente · 10 por página</span>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/solicitudes}" th:object="${filtro}" method="get" class="row g-3">
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <label class="form-label small fw-medium">Estado</label>
+                            <select class="form-select form-select-sm" th:field="*{estado}">
+                                <option value="">Todos</option>
+                                <option th:each="e : ${estados}" th:value="${e}" th:text="${e.etiqueta}"></option>
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <label class="form-label small fw-medium">Prioridad</label>
+                            <select class="form-select form-select-sm" th:field="*{prioridad}">
+                                <option value="">Todas</option>
+                                <option th:each="p : ${prioridades}" th:value="${p}" th:text="${p.etiqueta}"></option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-4 col-xl-2">
+                            <label class="form-label small fw-medium">Técnico</label>
+                            <select class="form-select form-select-sm" th:field="*{tecnicoId}">
+                                <option value="">Todos</option>
+                                <option th:each="t : ${tecnicos}" th:value="${t.id}"
+                                        th:text="${t.nombre} + (${t.activo} ? '' : ' (Inactivo)')"></option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-4 col-xl-2">
+                            <label class="form-label small fw-medium">Cliente</label>
+                            <select class="form-select form-select-sm" th:field="*{clienteId}">
+                                <option value="">Todos</option>
+                                <option th:each="c : ${clientes}" th:value="${c.id}" th:text="${c.nombre}"></option>
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <label class="form-label small fw-medium">Desde (inclusive)</label>
+                            <input type="date" class="form-control form-control-sm" th:field="*{fechaDesde}">
+                        </div>
+
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <label class="form-label small fw-medium">Hasta (inclusive)</label>
+                            <input type="date" class="form-control form-control-sm" th:field="*{fechaHasta}">
+                        </div>
+
+                        <div class="col-12 d-flex justify-content-end gap-2">
+                            <a th:href="@{/solicitudes}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Limpiar
+                            </a>
+                            <button type="submit" class="btn btn-sm btn-primary">
+                                <i class="bi bi-search me-1"></i>Aplicar filtros
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tabla paginada -->
+            <div class="card card-modern">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">
+                        Mostrando <strong th:text="${pagina.numberOfElements}">0</strong> de
+                        <strong th:text="${pagina.totalElements}">0</strong> solicitudes
+                        (Página <span th:text="${pagina.totalPages == 0 ? 0 : pagina.number + 1}">1</span> de
+                        <span th:text="${pagina.totalPages}">1</span>)
+                    </span>
+                    <a th:href="@{/solicitudes/nueva}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>Nueva Solicitud
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Código</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Servicio / Eq.</th>
+                            <th>Prioridad</th>
+                            <th>Técnico</th>
+                            <th>Estado</th>
+                            <th class="text-end">Total</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${pagina.empty}">
+                            <td colspan="9" class="text-center py-4 text-muted">
+                                No se encontraron solicitudes con los filtros aplicados.
+                            </td>
+                        </tr>
+                        <tr th:each="s : ${pagina.content}">
+                            <td>
+                                <a th:href="@{/solicitudes/{id}(id=${s.id})}" class="fw-semibold text-decoration-none" th:text="${s.codigo}">SOL-2026-0001</a>
+                                <div class="small text-muted" th:text="'v' + ${s.version}">v0</div>
+                            </td>
+                            <td class="small" th:text="${#temporals.format(s.fechaRegistro, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                            <td>
+                                <div class="fw-medium" th:text="${s.clienteNombre}">Cliente</div>
+                                <small th:if="${s.clienteTipo.esCorporativo()}" class="text-primary">Corporativo</small>
+                            </td>
+                            <td>
+                                <span th:text="${s.tipoServicio.etiqueta}">Software</span>
+                                <span class="badge bg-light text-dark border" th:text="${s.cantidadEquipos} + ' eq.'">1 eq.</span>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="'badge-prioridad-' + ${s.prioridad.name()}"
+                                      th:text="${s.prioridad.etiqueta}">Normal</span>
+                            </td>
+                            <td class="small" th:text="${s.tecnicoNombre != null ? s.tecnicoNombre : 'Sin asignar'}">Sin asignar</td>
+                            <td>
+                                <span class="badge" th:classappend="'badge-estado-' + ${s.estado.name()}"
+                                      th:text="${s.estado.etiqueta}">Registrada</span>
+                            </td>
+                            <td class="text-end fw-semibold"
+                                th:text="'S/ ' + ${#numbers.formatDecimal(s.costoTotal, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                            <td class="text-end text-nowrap">
+                                <a th:href="@{/solicitudes/{id}(id=${s.id})}" class="btn btn-sm btn-outline-primary" title="Ver y gestionar">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a th:if="${!s.esTerminal()}" th:href="@{/solicitudes/{id}/editar(id=${s.id})}"
+                                   class="btn btn-sm btn-outline-secondary" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginación conservando filtros -->
+                <div class="card-footer bg-white py-3" th:if="${pagina.totalPages > 1}">
+                    <nav aria-label="Paginación de solicitudes">
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            <li class="page-item" th:classappend="${pagina.first} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/solicitudes(page=${pagina.number - 1}, estado=${filtro.estado}, prioridad=${filtro.prioridad}, tecnicoId=${filtro.tecnicoId}, clienteId=${filtro.clienteId}, fechaDesde=${filtro.fechaDesde}, fechaHasta=${filtro.fechaHasta})}">
+                                    Anterior
+                                </a>
+                            </li>
+                            <li class="page-item" th:each="num : ${#numbers.sequence(0, pagina.totalPages - 1)}"
+                                th:classappend="${num == pagina.number} ? 'active'">
+                                <a class="page-link"
+                                   th:href="@{/solicitudes(page=${num}, estado=${filtro.estado}, prioridad=${filtro.prioridad}, tecnicoId=${filtro.tecnicoId}, clienteId=${filtro.clienteId}, fechaDesde=${filtro.fechaDesde}, fechaHasta=${filtro.fechaHasta})}"
+                                   th:text="${num + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${pagina.last} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/solicitudes(page=${pagina.number + 1}, estado=${filtro.estado}, prioridad=${filtro.prioridad}, tecnicoId=${filtro.tecnicoId}, clienteId=${filtro.clienteId}, fechaDesde=${filtro.fechaDesde}, fechaHasta=${filtro.fechaHasta})}">
+                                    Siguiente
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

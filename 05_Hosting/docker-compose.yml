@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: soporte-tecnico-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-soporte_tecnico}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cambiar_en_local}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_soporte:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${POSTGRES_DB:-soporte_tecnico}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ../01_Proyecto
+      dockerfile: Dockerfile
+    container_name: soporte-tecnico-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-soporte_tecnico}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-cambiar_en_local}
+      THYMELEAF_CACHE: "true"
+    ports:
+      - "${PORT:-8080}:8080"
+
+volumes:
+  pgdata_soporte:

@@ -1,0 +1,421 @@
+{
+  "info": {
+    "name": "Examen Final UPSJB - API Soporte Técnico",
+    "description": "Colección Postman con casos positivos, negativos, idempotencia, concurrencia de versión optimista, filtros y dashboard.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. GET /api/clientes - Listar clientes (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test('Al menos 12 clientes registrados', () => pm.expect(data.length).to.be.at.least(12));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/clientes"
+      }
+    },
+    {
+      "name": "02. POST /api/clientes - Crear cliente válido (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const doc = '209' + String(Date.now()).slice(-8);",
+              "pm.environment.set('docClientePrueba', doc);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('Retorna ID y documento', () => {",
+              "  pm.expect(body.id).to.be.a('number');",
+              "  pm.expect(body.documento).to.eql(pm.environment.get('docClientePrueba'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Industrias del Sur Postman S.A.C.\",\n  \"documento\": \"{{docClientePrueba}}\",\n  \"correo\": \"ti@industriassur.pe\",\n  \"tipo\": \"CORPORATIVO\"\n}"
+        },
+        "url": "{{baseUrl}}/api/clientes"
+      }
+    },
+    {
+      "name": "03. POST /api/clientes - Documento duplicado (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409 Conflict', () => pm.response.to.have.status(409));",
+              "const err = pm.response.json();",
+              "pm.test('Error estandarizado con codigo, mensaje y fecha', () => {",
+              "  pm.expect(err.codigo).to.eql('DOCUMENTO_DUPLICADO');",
+              "  pm.expect(err.mensaje).to.be.a('string');",
+              "  pm.expect(err.fecha).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Duplicado S.A.C.\",\n  \"documento\": \"{{docClientePrueba}}\",\n  \"correo\": \"dup@industriassur.pe\",\n  \"tipo\": \"CORPORATIVO\"\n}"
+        },
+        "url": "{{baseUrl}}/api/clientes"
+      }
+    },
+    {
+      "name": "04. POST /api/solicitudes - Creación válida con Idempotency-Key (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('idemKey', 'postman-demo-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+              "const sol = pm.response.json();",
+              "pm.environment.set('solicitudId', sol.id);",
+              "pm.environment.set('solicitudCodigo', sol.codigo);",
+              "pm.environment.set('solicitudVersionInicial', sol.version);",
+              "pm.test('Cálculo automático Ej. 01: 6 HARDWARE corp CRITICA = 554.50', () => {",
+              "  pm.expect(sol.costoTotal).to.eql(554.5);",
+              "  pm.expect(sol.estado).to.eql('REGISTRADA');",
+              "  pm.expect(sol.version).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{idemKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": 1,\n  \"tipoServicio\": \"HARDWARE\",\n  \"cantidadEquipos\": 6,\n  \"prioridad\": \"CRITICA\",\n  \"descripcion\": \"Validación Postman idempotente\"\n}"
+        },
+        "url": "{{baseUrl}}/api/solicitudes"
+      }
+    },
+    {
+      "name": "05. POST /api/solicitudes - Repetición misma clave y contenido (200 mismo ID)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK en repetición idempotente', () => pm.response.to.have.status(200));",
+              "const sol = pm.response.json();",
+              "pm.test('Devuelve exactamente el mismo ID sin duplicar', () => {",
+              "  pm.expect(String(sol.id)).to.eql(String(pm.environment.get('solicitudId')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{idemKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": 1,\n  \"tipoServicio\": \"HARDWARE\",\n  \"cantidadEquipos\": 6,\n  \"prioridad\": \"CRITICA\",\n  \"descripcion\": \"Validación Postman idempotente\"\n}"
+        },
+        "url": "{{baseUrl}}/api/solicitudes"
+      }
+    },
+    {
+      "name": "06. POST /api/solicitudes - Misma clave con contenido diferente (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409 Conflict', () => pm.response.to.have.status(409));",
+              "const err = pm.response.json();",
+              "pm.test('Código IDEMPOTENCY_KEY_CONFLICTO', () => pm.expect(err.codigo).to.eql('IDEMPOTENCY_KEY_CONFLICTO'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{idemKey}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": 1,\n  \"tipoServicio\": \"HARDWARE\",\n  \"cantidadEquipos\": 3,\n  \"prioridad\": \"CRITICA\",\n  \"descripcion\": \"Validación Postman idempotente\"\n}"
+        },
+        "url": "{{baseUrl}}/api/solicitudes"
+      }
+    },
+    {
+      "name": "07. POST /api/solicitudes - Cantidad inválida 11 equipos (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+              "const err = pm.response.json();",
+              "pm.test('Error estandarizado con codigo, mensaje y fecha', () => {",
+              "  pm.expect(err).to.have.all.keys('codigo', 'mensaje', 'fecha');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "clave-invalida-400" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": 1,\n  \"tipoServicio\": \"SOFTWARE\",\n  \"cantidadEquipos\": 11,\n  \"prioridad\": \"NORMAL\"\n}"
+        },
+        "url": "{{baseUrl}}/api/solicitudes"
+      }
+    },
+    {
+      "name": "08. GET /api/solicitudes/999999 - ID inexistente (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404 Not Found', () => pm.response.to.have.status(404));",
+              "const err = pm.response.json();",
+              "pm.test('Código SOLICITUD_NO_ENCONTRADA', () => pm.expect(err.codigo).to.eql('SOLICITUD_NO_ENCONTRADA'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/solicitudes/999999"
+      }
+    },
+    {
+      "name": "09. GET /api/solicitudes/{id} - Consultar detalle con estado y versión (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const sol = pm.response.json();",
+              "pm.test('Incluye estado y versión', () => {",
+              "  pm.expect(sol.estado).to.eql('REGISTRADA');",
+              "  pm.expect(sol.version).to.be.a('number');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/solicitudes/{{solicitudId}}"
+      }
+    },
+    {
+      "name": "10. PATCH /api/solicitudes/{id}/estado - Transición válida REGISTRADA -> ASIGNADA (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const sol = pm.response.json();",
+              "pm.environment.set('solicitudVersionActual', sol.version);",
+              "pm.test('Estado ASIGNADA y versión incrementada', () => {",
+              "  pm.expect(sol.estado).to.eql('ASIGNADA');",
+              "  pm.expect(sol.version).to.eql(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estadoDestino\": \"ASIGNADA\",\n  \"version\": {{solicitudVersionInicial}},\n  \"tecnicoId\": 2\n}"
+        },
+        "url": "{{baseUrl}}/api/solicitudes/{{solicitudId}}/estado"
+      }
+    },
+    {
+      "name": "11. PATCH /api/solicitudes/{id}/estado - Versión obsoleta rechazada (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409 Conflict por versión obsoleta', () => pm.response.to.have.status(409));",
+              "const err = pm.response.json();",
+              "pm.test('Código CONFLICTO_VERSION', () => pm.expect(err.codigo).to.eql('CONFLICTO_VERSION'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estadoDestino\": \"EN_ATENCION\",\n  \"version\": {{solicitudVersionInicial}}\n}"
+        },
+        "url": "{{baseUrl}}/api/solicitudes/{{solicitudId}}/estado"
+      }
+    },
+    {
+      "name": "12. PATCH /api/solicitudes/{id}/estado - Transición inválida ASIGNADA -> RESUELTA (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409 Conflict por transición inválida', () => pm.response.to.have.status(409));",
+              "const err = pm.response.json();",
+              "pm.test('Código TRANSICION_NO_PERMITIDA', () => pm.expect(err.codigo).to.eql('TRANSICION_NO_PERMITIDA'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estadoDestino\": \"RESUELTA\",\n  \"version\": {{solicitudVersionActual}},\n  \"diagnostico\": \"Salto no permitido\"\n}"
+        },
+        "url": "{{baseUrl}}/api/solicitudes/{{solicitudId}}/estado"
+      }
+    },
+    {
+      "name": "13. GET /api/solicitudes/{id}/historial - Historial cronológico (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const hist = pm.response.json();",
+              "pm.test('Contiene al menos 2 registros cronológicos', () => {",
+              "  pm.expect(hist.length).to.be.at.least(2);",
+              "  pm.expect(hist[0].estadoNuevo).to.eql('REGISTRADA');",
+              "  pm.expect(hist[1].estadoNuevo).to.eql('ASIGNADA');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/solicitudes/{{solicitudId}}/historial"
+      }
+    },
+    {
+      "name": "14. GET /api/solicitudes - Filtros combinables y paginación (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const page = pm.response.json();",
+              "pm.test('Paginación válida y estado filtrado ASIGNADA', () => {",
+              "  pm.expect(page.tamano).to.eql(10);",
+              "  pm.expect(page.contenido.every(s => s.estado === 'ASIGNADA')).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/solicitudes?estado=ASIGNADA&prioridad=CRITICA&page=0&size=10"
+      }
+    },
+    {
+      "name": "15. GET /api/dashboard - Indicadores dinámicos (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const dash = pm.response.json();",
+              "pm.test('Indicadores dinámicos completos', () => {",
+              "  pm.expect(dash.totalSolicitudes).to.be.at.least(60);",
+              "  pm.expect(dash.distribucionPorEstado).to.be.an('object');",
+              "  pm.expect(dash.cargaPorTecnico).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dashboard"
+      }
+    }
+  ]
+}

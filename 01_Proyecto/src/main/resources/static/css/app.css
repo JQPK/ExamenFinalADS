@@ -1,0 +1,157 @@
+:root {
+    --sidebar-width: 260px;
+    --sidebar-bg: #0f172a;
+    --sidebar-hover: #1e293b;
+    --sidebar-active: #2563eb;
+    --body-bg: #f1f5f9;
+    --card-border: #e2e8f0;
+}
+
+body {
+    background-color: var(--body-bg);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+}
+
+.app-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.app-sidebar {
+    width: var(--sidebar-width);
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+    color: #e2e8f0;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-sidebar .brand {
+    padding: 1.4rem 1.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.app-sidebar .nav-link {
+    color: #cbd5e1;
+    border-radius: 0.55rem;
+    padding: 0.68rem 1rem;
+    margin: 0.15rem 0.75rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.15s ease;
+}
+
+.app-sidebar .nav-link:hover {
+    background-color: var(--sidebar-hover);
+    color: #ffffff;
+}
+
+.app-sidebar .nav-link.active {
+    background-color: var(--sidebar-active);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.app-main {
+    flex-grow: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-topbar {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--card-border);
+    padding: 0.9rem 1.5rem;
+}
+
+.app-content {
+    padding: 1.5rem;
+    flex-grow: 1;
+}
+
+.card-modern {
+    border: 1px solid var(--card-border);
+    border-radius: 0.85rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    background-color: #ffffff;
+}
+
+.kpi-card {
+    border: 1px solid var(--card-border);
+    border-radius: 0.85rem;
+    background-color: #ffffff;
+    padding: 1.25rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+}
+
+.kpi-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+}
+
+/* Badges de estados */
+.badge-estado-REGISTRADA { background-color: #e2e8f0; color: #334155; }
+.badge-estado-ASIGNADA { background-color: #dbeafe; color: #1d4ed8; }
+.badge-estado-EN_ATENCION { background-color: #fef3c7; color: #b45309; }
+.badge-estado-EN_ESPERA { background-color: #ede9fe; color: #6d28d9; }
+.badge-estado-RESUELTA { background-color: #dcfce7; color: #15803d; }
+.badge-estado-CANCELADA { background-color: #fee2e2; color: #b91c1c; }
+
+/* Badges de prioridades */
+.badge-prioridad-NORMAL { background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.badge-prioridad-URGENTE { background-color: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+.badge-prioridad-CRITICA { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+
+/* Timeline del historial */
+.timeline {
+    position: relative;
+    padding-left: 1.75rem;
+}
+
+.timeline::before {
+    content: "";
+    position: absolute;
+    left: 0.45rem;
+    top: 0.35rem;
+    bottom: 0.35rem;
+    width: 2px;
+    background-color: #cbd5e1;
+}
+
+.timeline-item {
+    position: relative;
+    padding-bottom: 1.25rem;
+}
+
+.timeline-item::before {
+    content: "";
+    position: absolute;
+    left: -1.52rem;
+    top: 0.3rem;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: #2563eb;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 2px #93c5fd;
+}
+
+@media (max-width: 991.98px) {
+    .app-sidebar {
+        display: none;
+    }
+}

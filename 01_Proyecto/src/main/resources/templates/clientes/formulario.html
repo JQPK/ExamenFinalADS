@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${tituloPagina})}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar(${paginaActiva})}"></aside>
+    <div th:replace="~{fragments/layout :: mobileMenu(${paginaActiva})}"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar(${tituloPagina})}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alertas}"></div>
+
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-7">
+                    <div class="card card-modern">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0 fw-semibold" th:text="${modoEdicion ? 'Actualizar datos del cliente' : 'Registrar nuevo cliente'}">Formulario</h6>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="${modoEdicion} ? @{/clientes/{id}(id=${clienteId})} : @{/clientes}"
+                                  th:object="${clienteForm}" method="post" novalidate>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-medium">Nombre o Razón Social *</label>
+                                    <input type="text" class="form-control" th:field="*{nombre}"
+                                           th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'"
+                                           placeholder="Ej. Agroexportadora Sol de Ica S.A.C.">
+                                    <div class="invalid-feedback" th:errors="*{nombre}"></div>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-medium">DNI / RUC (Único) *</label>
+                                        <input type="text" class="form-control" th:field="*{documento}"
+                                               th:classappend="${#fields.hasErrors('documento')} ? 'is-invalid'"
+                                               placeholder="8 a 20 caracteres">
+                                        <div class="invalid-feedback" th:errors="*{documento}"></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-medium">Tipo de Cliente *</label>
+                                        <select class="form-select" th:field="*{tipo}"
+                                                th:classappend="${#fields.hasErrors('tipo')} ? 'is-invalid'">
+                                            <option th:each="t : ${tiposCliente}" th:value="${t}" th:text="${t.etiqueta}"></option>
+                                        </select>
+                                        <div class="invalid-feedback" th:errors="*{tipo}"></div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-medium">Correo Electrónico *</label>
+                                    <input type="email" class="form-control" th:field="*{correo}"
+                                           th:classappend="${#fields.hasErrors('correo')} ? 'is-invalid'"
+                                           placeholder="contacto@empresa.pe">
+                                    <div class="invalid-feedback" th:errors="*{correo}"></div>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a th:href="@{/clientes}" class="btn btn-outline-secondary">Cancelar</a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-save me-1"></i>
+                                        <span th:text="${modoEdicion ? 'Guardar cambios' : 'Registrar cliente'}">Guardar</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

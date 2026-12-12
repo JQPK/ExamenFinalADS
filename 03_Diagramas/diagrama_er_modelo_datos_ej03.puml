@@ -1,0 +1,76 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderColor #2C3E50
+    HeaderBackgroundColor #EAF2F8
+}
+
+title Modelo Entidad-Relación PostgreSQL — Ejercicios 03 y 04
+
+entity "clientes" as clientes {
+    * id : BIGSERIAL <<PK>>
+    --
+    * nombre : VARCHAR(120)
+    * documento : VARCHAR(20) <<UQ>>
+    * correo : VARCHAR(120)
+    * tipo : VARCHAR(20) <<REGULAR|CORPORATIVO>>
+    * fecha_creacion : TIMESTAMP
+}
+
+entity "tecnicos" as tecnicos {
+    * id : BIGSERIAL <<PK>>
+    --
+    * nombre : VARCHAR(120)
+    * especialidad : VARCHAR(20) <<SOFTWARE|HARDWARE|AMBAS>>
+    * activo : BOOLEAN
+}
+
+entity "solicitudes" as solicitudes {
+    * id : BIGSERIAL <<PK>>
+    --
+    * codigo : VARCHAR(30) <<UQ>>
+    * cliente_id : BIGINT <<FK>>
+    tecnico_id : BIGINT <<FK, NULL>>
+    * tipo_servicio : VARCHAR(20)
+    * cantidad_equipos : INTEGER <<1..10>>
+    * prioridad : VARCHAR(20)
+    * tarifa_base : NUMERIC(10,2)
+    * descuento_volumen : NUMERIC(10,2)
+    * descuento_corporativo : NUMERIC(10,2)
+    * recargo_urgencia : NUMERIC(10,2)
+    * costo_total : NUMERIC(10,2)
+    * estado : VARCHAR(20)
+    descripcion : VARCHAR(500)
+    diagnostico : VARCHAR(500)
+    * fecha_registro : TIMESTAMP
+    * version : BIGINT <<@Version>>
+}
+
+entity "historial_estado" as historial {
+    * id : BIGSERIAL <<PK>>
+    --
+    * solicitud_id : BIGINT <<FK>>
+    estado_anterior : VARCHAR(20)
+    * estado_nuevo : VARCHAR(20)
+    * detalle : VARCHAR(500)
+    * fecha_cambio : TIMESTAMP
+}
+
+entity "registro_idempotencia" as idemp {
+    * id : BIGSERIAL <<PK>>
+    --
+    * clave : VARCHAR(120) <<UQ>>
+    * payload_hash : VARCHAR(64)
+    * solicitud_id : BIGINT <<FK>>
+    * fecha_creacion : TIMESTAMP
+}
+
+clientes ||--o{ solicitudes : "registra"
+tecnicos |o--o{ solicitudes : "atiende (opcional)"
+solicitudes ||--|{ historial : "traza estados"
+solicitudes ||--o{ idemp : "asegura idempotencia"
+@enduml

@@ -1,0 +1,17 @@
+# Compilación Maven y archivos temporales
+01_Proyecto/target/
+target/
+.pgdata-local/
+*.log
+
+# Variables de entorno y secretos locales
+.env
+.env.local
+.env.*.local
+
+# IDEs y sistema operativo
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Editar Solicitud')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar(${paginaActiva})}"></aside>
+    <div th:replace="~{fragments/layout :: mobileMenu(${paginaActiva})}"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar(${tituloPagina})}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alertas}"></div>
+
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-7">
+                    <div class="card card-modern">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-semibold">
+                                Editar <span th:text="${solicitud.codigo}">SOL</span>
+                            </h6>
+                            <span class="badge" th:classappend="'badge-estado-' + ${solicitud.estado.name()}"
+                                  th:text="${solicitud.estado.etiqueta}">Estado</span>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/solicitudes/{id}/editar(id=${solicitud.id})}" th:object="${editarForm}" method="post" novalidate>
+                                <input type="hidden" th:field="*{version}">
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-medium">Cliente</label>
+                                    <input type="text" class="form-control" th:value="${solicitud.clienteNombre}" readonly disabled>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium">Tipo de Servicio *</label>
+                                        <select class="form-select" th:field="*{tipoServicio}">
+                                            <option th:each="t : ${tiposServicio}" th:value="${t}" th:text="${t.etiqueta}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium">Equipos (1 a 10) *</label>
+                                        <input type="number" min="1" max="10" class="form-control" th:field="*{cantidadEquipos}"
+                                               th:classappend="${#fields.hasErrors('cantidadEquipos')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:errors="*{cantidadEquipos}"></div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium">Prioridad *</label>
+                                        <select class="form-select" th:field="*{prioridad}">
+                                            <option th:each="p : ${prioridades}" th:value="${p}" th:text="${p.etiqueta}"></option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-medium">Descripción</label>
+                                    <textarea class="form-control" rows="3" th:field="*{descripcion}"></textarea>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a th:href="@{/solicitudes/{id}(id=${solicitud.id})}" class="btn btn-outline-secondary">Cancelar</a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-save me-1"></i>Guardar y recalcular costo
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Registrar Solicitud')}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar(${paginaActiva})}"></aside>
+    <div th:replace="~{fragments/layout :: mobileMenu(${paginaActiva})}"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar(${tituloPagina})}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alertas}"></div>
+
+            <div class="row g-4">
+                <div class="col-12 col-lg-7">
+                    <div class="card card-modern">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0 fw-semibold"><i class="bi bi-file-earmark-plus me-2 text-primary"></i>Nueva Solicitud de Soporte</h6>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/solicitudes}" th:object="${solicitudForm}" method="post" novalidate>
+                                <div class="mb-3">
+                                    <label class="form-label fw-medium">Cliente *</label>
+                                    <select class="form-select" id="clienteSelect" th:field="*{clienteId}"
+                                            th:classappend="${#fields.hasErrors('clienteId')} ? 'is-invalid'">
+                                        <option value="">-- Seleccione un cliente --</option>
+                                        <option th:each="c : ${clientes}" th:value="${c.id}"
+                                                th:attr="data-corp=${c.tipo.esCorporativo()}"
+                                                th:text="${c.nombre} + ' [' + ${c.tipo.etiqueta} + ']'"></option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{clienteId}"></div>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium">Tipo de Servicio *</label>
+                                        <select class="form-select" id="tipoSelect" th:field="*{tipoServicio}"
+                                                th:classappend="${#fields.hasErrors('tipoServicio')} ? 'is-invalid'">
+                                            <option th:each="t : ${tiposServicio}" th:value="${t}"
+                                                    th:text="${t.etiqueta} + ' (S/ ' + ${t.tarifaPorEquipo} + '/eq)'"></option>
+                                        </select>
+                                        <div class="invalid-feedback" th:errors="*{tipoServicio}"></div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium">Equipos (1 a 10) *</label>
+                                        <input type="number" min="1" max="10" class="form-control" id="equiposInput"
+                                               th:field="*{cantidadEquipos}"
+                                               th:classappend="${#fields.hasErrors('cantidadEquipos')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:errors="*{cantidadEquipos}"></div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-medium">Prioridad *</label>
+                                        <select class="form-select" id="prioridadSelect" th:field="*{prioridad}"
+                                                th:classappend="${#fields.hasErrors('prioridad')} ? 'is-invalid'">
+                                            <option th:each="p : ${prioridades}" th:value="${p}"
+                                                    th:text="${p.etiqueta} + ' (+S/ ' + ${p.recargo} + ')'"></option>
+                                        </select>
+                                        <div class="invalid-feedback" th:errors="*{prioridad}"></div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-medium">Descripción del requerimiento</label>
+                                    <textarea class="form-control" rows="3" th:field="*{descripcion}"
+                                              th:classappend="${#fields.hasErrors('descripcion')} ? 'is-invalid'"
+                                              placeholder="Describe el problema técnico o requerimiento de los equipos..."></textarea>
+                                    <div class="invalid-feedback" th:errors="*{descripcion}"></div>
+                                </div>
+
+                                <div class="alert alert-light border small text-muted mb-4">
+                                    <i class="bi bi-shield-lock me-1 text-primary"></i>
+                                    El estado inicial siempre será <strong>REGISTRADA</strong> y el costo definitivo será
+                                    calculado y validado exclusivamente en el servidor con <code>CalculadoraCostoServicio</code>.
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a th:href="@{/solicitudes}" class="btn btn-outline-secondary">Cancelar</a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-check-lg me-1"></i>Registrar Solicitud
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vista previa orientativa del cálculo -->
+                <div class="col-12 col-lg-5">
+                    <div class="card card-modern">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0 fw-semibold"><i class="bi bi-calculator me-2 text-primary"></i>Estimación Referencial (Reglas Ej. 01)</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush mb-3">
+                                <li class="list-group-item d-flex justify-content-between px-0">
+                                    <span>Tarifa base</span>
+                                    <strong id="prevBase">S/ 60.00</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between px-0 text-success">
+                                    <span>Descuento volumen (<span id="prevPctVol">0%</span>)</span>
+                                    <strong id="prevVol">- S/ 0.00</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between px-0 text-success">
+                                    <span>Descuento corporativo (<span id="prevPctCorp">0%</span>)</span>
+                                    <strong id="prevCorp">- S/ 0.00</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between px-0 text-warning-emphasis">
+                                    <span>Recargo urgencia</span>
+                                    <strong id="prevUrg">+ S/ 0.00</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between px-0 fs-5">
+                                    <strong>Total estimado</strong>
+                                    <strong class="text-primary" id="prevTotal">S/ 60.00</strong>
+                                </li>
+                            </ul>
+                            <small class="text-muted">
+                                Tramos volumen: 1–2 (0%), 3–5 (10%), 6–10 (15%). Descuento corporativo: 5% sobre subtotal sin incluir urgencia.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    function recalcularVistaPrevia() {
+        const clienteOpt = document.getElementById('clienteSelect').selectedOptions[0];
+        const esCorp = clienteOpt && clienteOpt.dataset.corp === 'true';
+        const tipo = document.getElementById('tipoSelect').value;
+        const equipos = Math.max(1, Math.min(10, parseInt(document.getElementById('equiposInput').value || '1', 10)));
+        const prioridad = document.getElementById('prioridadSelect').value;
+
+        const tarifa = tipo === 'HARDWARE' ? 100 : 60;
+        const base = tarifa * equipos;
+        const pctVol = equipos >= 6 ? 0.15 : (equipos >= 3 ? 0.10 : 0);
+        const descVol = base * pctVol;
+        const sub = base - descVol;
+        const pctCorp = esCorp ? 0.05 : 0;
+        const descCorp = sub * pctCorp;
+        const rec = prioridad === 'CRITICA' ? 70 : (prioridad === 'URGENTE' ? 30 : 0);
+        const total = sub - descCorp + rec;
+
+        document.getElementById('prevBase').textContent = 'S/ ' + base.toFixed(2);
+        document.getElementById('prevPctVol').textContent = (pctVol * 100) + '%';
+        document.getElementById('prevVol').textContent = '- S/ ' + descVol.toFixed(2);
+        document.getElementById('prevPctCorp').textContent = (pctCorp * 100) + '%';
+        document.getElementById('prevCorp').textContent = '- S/ ' + descCorp.toFixed(2);
+        document.getElementById('prevUrg').textContent = '+ S/ ' + rec.toFixed(2);
+        document.getElementById('prevTotal').textContent = 'S/ ' + total.toFixed(2);
+    }
+
+    ['clienteSelect', 'tipoSelect', 'equiposInput', 'prioridadSelect'].forEach(id => {
+        document.getElementById(id).addEventListener('change', recalcularVistaPrevia);
+        document.getElementById(id).addEventListener('input', recalcularVistaPrevia);
+    });
+    recalcularVistaPrevia();
+</script>
+</body>
+</html>

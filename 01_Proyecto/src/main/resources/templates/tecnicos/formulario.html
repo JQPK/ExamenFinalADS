@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${tituloPagina})}"></head>
+<body>
+<div class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar(${paginaActiva})}"></aside>
+    <div th:replace="~{fragments/layout :: mobileMenu(${paginaActiva})}"></div>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar(${tituloPagina})}"></header>
+
+        <main class="app-content">
+            <div th:replace="~{fragments/layout :: alertas}"></div>
+
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-6">
+                    <div class="card card-modern">
+                        <div class="card-header bg-white py-3">
+                            <h6 class="mb-0 fw-semibold" th:text="${modoEdicion ? 'Editar técnico' : 'Registrar técnico'}">Formulario</h6>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="${modoEdicion} ? @{/tecnicos/{id}(id=${tecnicoId})} : @{/tecnicos}"
+                                  th:object="${tecnicoForm}" method="post" novalidate>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-medium">Nombre Completo *</label>
+                                    <input type="text" class="form-control" th:field="*{nombre}"
+                                           th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{nombre}"></div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-medium">Especialidad *</label>
+                                    <select class="form-select" th:field="*{especialidad}"
+                                            th:classappend="${#fields.hasErrors('especialidad')} ? 'is-invalid'">
+                                        <option th:each="e : ${especialidades}" th:value="${e}" th:text="${e.etiqueta}"></option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{especialidad}"></div>
+                                </div>
+
+                                <div class="form-check form-switch mb-4">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="activoSwitch" th:field="*{activo}">
+                                    <label class="form-check-label" for="activoSwitch">Técnico activo disponible para asignación</label>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a th:href="@{/tecnicos}" class="btn btn-outline-secondary">Cancelar</a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-save me-1"></i>
+                                        <span th:text="${modoEdicion ? 'Guardar cambios' : 'Registrar técnico'}">Guardar</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,145 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #2C3E50
+    ArrowColor #2C3E50
+    HeaderBackgroundColor #EAF2F8
+}
+
+title Diagrama de Clases UML — Ejercicio 02 (Adapter, State, Observer + Integración Ejercicio 01)
+
+package "ej01_calculo" #F8F9F9 {
+    class CalculadoraCostoServicio {
+        + calcular(SolicitudCalculo): DesgloseCosto
+    }
+    class SolicitudCalculo <<record>> {
+        + tipoServicio: TipoServicio
+        + cantidadEquipos: int
+        + prioridad: Prioridad
+        + clienteCorporativo: boolean
+    }
+    class DesgloseCosto <<record>> {
+        + tarifaBase: BigDecimal
+        + descuentoVolumen: BigDecimal
+        + descuentoCorporativo: BigDecimal
+        + recargoUrgencia: BigDecimal
+        + totalFinal: BigDecimal
+    }
+}
+
+package "ej02_patrones" #FEF9E7 {
+    class SolicitudContexto {
+        - solicitudId: String
+        - correoCliente: String
+        - desgloseCosto: DesgloseCosto
+        - estadoActual: EstadoSolicitudState
+        - tecnicoAsignado: String
+        - diagnostico: String
+        + asignar(tecnico: String): EventoCambioEstado
+        + iniciarAtencion(): EventoCambioEstado
+        + ponerEnEspera(motivo: String): EventoCambioEstado
+        + reanudarAtencion(obs: String): EventoCambioEstado
+        + resolver(diagnostico: String): EventoCambioEstado
+        + cancelar(motivo: String): EventoCambioEstado
+        + transicionarA(destino, tecnico, detalle): EventoCambioEstado
+    }
+}
+
+package "ej02_patrones.state (Patrón State)" #EBF5FB {
+    enum EstadoSolicitud {
+        REGISTRADA
+        ASIGNADA
+        EN_ATENCION
+        EN_ESPERA
+        RESUELTA
+        CANCELADA
+        + esTerminal(): boolean
+    }
+    interface EstadoSolicitudState {
+        + getEstado(): EstadoSolicitud
+        + asignar(ctx, tecnico): EstadoSolicitudState
+        + iniciarAtencion(ctx): EstadoSolicitudState
+        + ponerEnEspera(ctx, motivo): EstadoSolicitudState
+        + reanudarAtencion(ctx, obs): EstadoSolicitudState
+        + resolver(ctx, diagnostico): EstadoSolicitudState
+        + cancelar(ctx, motivo): EstadoSolicitudState
+        + transicionarA(ctx, destino, tecnico, detalle): EstadoSolicitudState
+    }
+    class EstadoRegistrada
+    class EstadoAsignada
+    class EstadoEnAtencion
+    class EstadoEnEspera
+    class EstadoResuelta
+    class EstadoCancelada
+
+    EstadoSolicitudState <|.. EstadoRegistrada
+    EstadoSolicitudState <|.. EstadoAsignada
+    EstadoSolicitudState <|.. EstadoEnAtencion
+    EstadoSolicitudState <|.. EstadoEnEspera
+    EstadoSolicitudState <|.. EstadoResuelta
+    EstadoSolicitudState <|.. EstadoCancelada
+}
+
+package "ej02_patrones.observer (Patrón Observer)" #EAFAF1 {
+    class EventoCambioEstado <<record>> {
+        + solicitudId: String
+        + correoCliente: String
+        + estadoAnterior: EstadoSolicitud
+        + estadoNuevo: EstadoSolicitud
+        + detalle: String
+        + fechaCambio: LocalDateTime
+    }
+    interface ObservadorCambioEstado {
+        + alCambiarEstado(evento: EventoCambioEstado): void
+    }
+    class PublicadorEventosEstado {
+        - suscriptores: Set<ObservadorCambioEstado>
+        + suscribir(obs: ObservadorCambioEstado): void
+        + desuscribir(obs: ObservadorCambioEstado): void
+        + publicar(evento: EventoCambioEstado): void
+    }
+    class ObservadorNotificacionCliente {
+        - notificador: Notificador
+        + alCambiarEstado(evento: EventoCambioEstado): void
+    }
+    class ObservadorAuditoria {
+        - registrosAuditoria: List<EventoCambioEstado>
+        + alCambiarEstado(evento: EventoCambioEstado): void
+    }
+
+    PublicadorEventosEstado o--> "*" ObservadorCambioEstado : notifica
+    ObservadorCambioEstado <|.. ObservadorNotificacionCliente
+    ObservadorCambioEstado <|.. ObservadorAuditoria
+    PublicadorEventosEstado ..> EventoCambioEstado : publica
+}
+
+package "ej02_patrones.adapter (Patrón Adapter)" #FDEDEC {
+    interface Notificador {
+        + notificar(destino: String, mensaje: String): void
+    }
+    class NotificadorLegacyAdapter {
+        - notificadorLegacy: NotificadorLegacy
+        + notificar(destino: String, mensaje: String): void
+    }
+    class NotificadorLegacy <<inmutable>> {
+        + enviar(destino: String, texto: String): void
+    }
+
+    Notificador <|.. NotificadorLegacyAdapter
+    NotificadorLegacyAdapter --> NotificadorLegacy : delega en enviar()
+}
+
+SolicitudContexto --> CalculadoraCostoServicio : calcula costo inicial
+SolicitudContexto *--> DesgloseCosto
+SolicitudContexto o--> EstadoSolicitudState : delega transiciones
+SolicitudContexto --> PublicadorEventosEstado : publica 1 evento/transición
+ObservadorNotificacionCliente --> Notificador : usa contrato
+CalculadoraCostoServicio ..> SolicitudCalculo
+CalculadoraCostoServicio ..> DesgloseCosto
+@enduml

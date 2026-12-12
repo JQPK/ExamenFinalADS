@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.upsjb.soporte.ej02_patrones.FlujoSolicitudPatronesTest
+-------------------------------------------------------------------------------
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.445 s -- in com.upsjb.soporte.ej02_patrones.FlujoSolicitudPatronesTest

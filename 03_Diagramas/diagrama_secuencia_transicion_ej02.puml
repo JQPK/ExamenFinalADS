@@ -1,0 +1,79 @@
+@startuml
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam sequence {
+    ArrowColor #2C3E50
+    LifeLineBorderColor #2C3E50
+    ParticipantBorderColor #2C3E50
+    ParticipantBackgroundColor #EAF2F8
+    ActorBorderColor #2C3E50
+}
+
+title Diagrama de Secuencia UML — Transición Válida (REGISTRADA → ASIGNADA)
+
+actor "Cliente / Servicio" as Caller
+participant "ctx: SolicitudContexto" as Ctx
+participant "estadoActual: EstadoRegistrada" as State
+participant "nuevoEstado: EstadoAsignada" as NextState
+participant "pub: PublicadorEventosEstado" as Pub
+participant "obsNotif: ObservadorNotificacionCliente" as ObsNotif
+participant "adapter: NotificadorLegacyAdapter" as Adapter
+participant "legacy: NotificadorLegacy" as Legacy
+participant "obsAudit: ObservadorAuditoria" as ObsAudit
+
+Caller -> Ctx : asignar("Carlos Mendoza")
+activate Ctx
+
+Ctx -> State : asignar(ctx, "Carlos Mendoza")
+activate State
+note right of State
+  Valida técnico obligatorio
+  (no nulo ni vacío)
+end note
+State -> Ctx : establecerTecnicoInterno("Carlos Mendoza")
+create NextState
+State -> NextState : new EstadoAsignada()
+State --> Ctx : nuevoEstado
+deactivate State
+
+Ctx -> Ctx : estadoActual = nuevoEstado
+Ctx -> Ctx : crear EventoCambioEstado(\n  solicitudId, correo,\n  REGISTRADA, ASIGNADA,\n  detalle, fechaCambio)
+
+Ctx -> Pub : publicar(evento)
+activate Pub
+note right of Pub
+  Emite exactamente 1 evento
+  por transición aceptada
+end note
+
+Pub -> ObsNotif : alCambiarEstado(evento)
+activate ObsNotif
+ObsNotif -> Adapter : notificar(correoCliente, mensaje)
+activate Adapter
+Adapter -> Legacy : enviar(destino, texto)
+activate Legacy
+Legacy --> Adapter : void
+deactivate Legacy
+Adapter --> ObsNotif : void
+deactivate Adapter
+ObsNotif --> Pub : void
+deactivate ObsNotif
+
+Pub -> ObsAudit : alCambiarEstado(evento)
+activate ObsAudit
+ObsAudit -> ObsAudit : registrar(evento)
+ObsAudit --> Pub : void
+deactivate ObsAudit
+
+Pub --> Ctx : void
+deactivate Pub
+
+Ctx --> Caller : EventoCambioEstado
+deactivate Ctx
+
+note over Caller, ObsAudit
+  Si la transición es rechazada (ej. técnico vacío, salto inválido o estado terminal),
+  el estado concreto lanza TransicionNoPermitidaException y PublicadorEventosEstado NO se invoca.
+end note
+@enduml

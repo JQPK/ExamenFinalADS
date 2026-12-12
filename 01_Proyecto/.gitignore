@@ -1,0 +1,7 @@
+target/
+.pgdata-local/
+.env
+*.log
+.idea/
+*.iml
+.vscode/

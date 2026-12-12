@@ -1,0 +1,29 @@
+=========================================================================
+EVIDENCIA REAL DE EJECUCIÓN EN VIVO — API REST + MVC + POSTGRESQL REAL
+=========================================================================
+URL base local verificada: http://127.0.0.1:8085
+1) Iniciando servidor Spring Boot (perfil local con PostgreSQL embebido)...
+   -> Servidor operativo (GET /api/dashboard = 200 OK).
+[PASS] 01. GET /api/clientes -> HTTP 200 (12 clientes)
+[PASS] 02. POST /api/clientes -> HTTP 201 | id=13
+[PASS] 03. POST /api/clientes (duplicado) -> HTTP 409 | codigo=DOCUMENTO_DUPLICADO | fecha=2026-12-12T15:23:29.9146615
+[PASS] 04. POST /api/solicitudes (1ra vez) -> HTTP 201 | id=61 codigo=SOL-2026-0061 total=S/ 554.5 v=0
+[PASS] 05. POST /api/solicitudes (replay idempotente) -> HTTP 200 | mismo id=61
+[PASS] 06. POST /api/solicitudes (misma clave, otro contenido) -> HTTP 409 | codigo=IDEMPOTENCY_KEY_CONFLICTO
+[PASS] 07. POST /api/solicitudes (cantidad 11) -> HTTP 400 | codigo=VALIDACION_ENTRADA
+[PASS] 08. GET /api/solicitudes/999999 -> HTTP 404 | codigo=SOLICITUD_NO_ENCONTRADA
+[PASS] 09. GET /api/solicitudes/61 -> HTTP 200 | estado=REGISTRADA version=0
+[PASS] 10. PATCH /api/solicitudes/61/estado (REGISTRADA->ASIGNADA) -> HTTP 200 | version=1
+[PASS] 11. PATCH /api/solicitudes/61/estado (versión obsoleta 0) -> HTTP 409 | codigo=CONFLICTO_VERSION
+[PASS] 12. PATCH /api/solicitudes/61/estado (ASIGNADA->RESUELTA) -> HTTP 409 | codigo=TRANSICION_NO_PERMITIDA
+[PASS] 13. GET /api/solicitudes/61/historial -> HTTP 200 (2 entradas cronológicas)
+[PASS] 14. GET /api/solicitudes?estado=ASIGNADA&prioridad=CRITICA -> HTTP 200 (5 resultados)
+[PASS] 15. GET /api/dashboard -> HTTP 200 | total=61 | urgentesAbiertas=28 | ingresosResueltas=S/ 4223.0
+[PASS] 16. Integración API -> Web MVC: GET /solicitudes/61 muestra SOL-2026-0061 y total S/ 554.50
+2) Capturando pantallas reales de la interfaz web...
+   -> Capturas guardadas en 04_Pruebas/capturas/
+3) Reiniciando completamente la aplicación Spring Boot sobre el mismo PostgreSQL...
+[PASS] 17. Persistencia tras reinicio: SOL-2026-0061 (estado=ASIGNADA, v=1) permanece íntegra en API y Web MVC.
+=========================================================================
+RESULTADO FINAL VERIFICACIÓN EN VIVO: 17/17 COMPROBACIONES EXITOSAS
+=========================================================================
